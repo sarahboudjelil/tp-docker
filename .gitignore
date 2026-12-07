@@ -3,4 +3,5 @@
 !.env.example
 __pycache__/
 *.pyc
-.DS_Storepgdata-backup.tgz
+.DS_Store
+pgdata-backup.tgz
