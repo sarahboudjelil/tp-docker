@@ -139,5 +139,91 @@ Vérification :
 
 ls -lh pgdata-backup.tgz
 
+****************************************************************************************
+# Exercice 3 — Les réseaux Docker
+
+## Partie A — Découverte
+
+**Q1. Quel est le rôle des réseaux bridge, host et none ?**
+
+- **Bridge :** permet aux conteneurs de communiquer entre eux grâce à un réseau virtuel Docker.
+- **Host :** le conteneur partage directement la pile réseau de la machine hôte.
+- **None :** désactive la connectivité réseau du conteneur, à l'exception de l'interface locale.
+
+Informations obtenues avec `docker network inspect bridge` :
+
+- Subnet : `172.17.0.0/16`
+- Gateway : `172.17.0.1`
+
+## Partie B — Réseau bridge par défaut
+
+**Q2. Pourquoi le ping par nom échoue-t-il sur le réseau par défaut ?**
+
+Sur le réseau `bridge` par défaut, Docker ne fournit pas la résolution DNS automatique des noms de conteneurs. La communication peut donc être réalisée en utilisant leurs adresses IP, mais pas automatiquement avec leurs noms.
+
+## Partie C — Réseau défini par l'utilisateur
+
+**Q3. Pourquoi le ping par nom fonctionne-t-il maintenant ?**
+
+Le réseau personnalisé `tp-net` possède un DNS intégré qui permet aux conteneurs de se reconnaître automatiquement par leur nom. Le conteneur `c1` peut donc communiquer avec `c2` en utilisant son nom.
+
+## Partie D — Serveur web et client
+
+**Q4. Pourquoi cela fonctionne-t-il alors qu'aucun port n'est publié ?**
+
+Le client et le serveur Nginx appartiennent au même réseau Docker `tp-net`. Ils peuvent communiquer directement à travers le réseau interne Docker, sans publication de port.
+
+**Q5. La page est-elle accessible depuis l'hôte ? Pourquoi ?**
+
+Non. La page n'est pas accessible depuis l'hôte avec `http://localhost:8082`, car aucun port n'a été publié avec l'option `-p`. Après avoir publié le port avec `-p 8082:80`, la page devient accessible depuis le navigateur.
+
+**Q6. Quelle est la différence entre l'accès par nom de conteneur et l'accès par port publié ?**
+
+- **Accès par nom :** permet à un conteneur de communiquer avec un autre conteneur du même réseau en utilisant son nom, par exemple `http://web`.
+- **Accès par port publié :** permet aux applications extérieures au réseau Docker, comme le navigateur de l'hôte, d'accéder au service avec une adresse et un port, par exemple `http://localhost:8082`.
+
+## Partie E — Isolation entre réseaux
+
+**Q7. Quel est l'intérêt de l'isolation par réseaux dans une application réelle ?**
+
+L'isolation permet de limiter les communications entre les différents services d'une application et d'améliorer la sécurité.
+
+Par exemple, une application peut utiliser un réseau pour le frontend, un autre pour le backend et un réseau réservé à la base de données. Seuls les services autorisés communiquent entre eux.
+
+## Schéma de la partie E
+
+Situation après la connexion de `intrus` aux deux réseaux :
+
+```text
+       RESEAU tp-net
+    +-------------------+
+    |                   |
+    |   [web - Nginx]   |
+    |                   |
+    |   [intrus]        |
+    +--------+----------+
+             |
+             | intrus connecté aux deux réseaux
+             |
+    +--------+----------+
+    |                   |
+    |   [intrus]        |
+    |                   |
+    +-------------------+
+      RESEAU autre-net
+```
+
+Après la déconnexion de `intrus` du réseau `tp-net`, il reste uniquement dans `autre-net` et ne peut plus communiquer avec `web` par son nom.
+
+
+
+
+
+
+
+
+******************************************************************************************
+
+
 
 
